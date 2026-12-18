@@ -1,9 +1,0 @@
-name: p2-min
-on:
-  pull_request_target:
-    types: [labeled, opened]
-jobs:
-  x:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo hi
