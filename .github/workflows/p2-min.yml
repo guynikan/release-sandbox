@@ -1,0 +1,24 @@
+name: p2-min
+on:
+  pull_request_target:
+    types: [labeled, synchronize]
+jobs:
+  ref:
+    if: contains(github.event.pull_request.labels.*.name, 'p2test')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      N: ${{ github.event.pull_request.number }}
+    steps:
+      - run: |
+          A="pr-preview/${N}"
+          echo "head=$SHA"
+          if ERR=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${A}" 2>&1 >/dev/null); then
+            echo "ACTION=PATCH"
+            gh api -i -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/${A}" -f sha="$SHA" -F force=true 2>&1 | grep -E '^HTTP|"message"|^gh:' || true
+          elif [[ "$ERR" == *"HTTP 404"* ]]; then
+            echo "ACTION=POST"
+            gh api -i -X POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/heads/${A}" -f sha="$SHA" 2>&1 | grep -E '^HTTP|"message"|^gh:' || true
+          else echo "LOOKUP ERR: $ERR"; fi
+          echo "ref now: $(gh api repos/${GITHUB_REPOSITORY}/git/ref/heads/${A} --jq .object.sha 2>&1)"
